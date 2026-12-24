@@ -4,17 +4,20 @@ import 'package:flutter/material.dart';
 
 import '../models/foto_dokumentasi.dart';
 
-/// Kartu satu foto pada galeri dokumentasi.
 class FotoCard extends StatelessWidget {
   const FotoCard({
     super.key,
     required this.foto,
     required this.onTap,
     this.onLongPress,
+    this.terpilih = false, // DITAMBAH L2
   });
+
   final FotoDokumentasi foto;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
+  final bool terpilih; // DITAMBAH L2
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -26,14 +29,29 @@ class FotoCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: Image.file(
-                File(foto.pathFoto),
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const Center(
-                    child: Icon(Icons.broken_image, size: 40),
-                  );
-                },
+              // DIUBAH L2: Stack untuk ikon centang
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.file(
+                    File(foto.pathFoto),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Center(
+                        child: Icon(Icons.broken_image, size: 40),
+                      );
+                    },
+                  ),
+                  if (terpilih)
+                    const Positioned(
+                      top: 8,
+                      right: 8,
+                      child: CircleAvatar(
+                        radius: 14,
+                        child: Icon(Icons.check, size: 18),
+                      ),
+                    ),
+                ],
               ),
             ),
             Padding(
