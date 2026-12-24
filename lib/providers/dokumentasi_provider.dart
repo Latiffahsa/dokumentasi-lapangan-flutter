@@ -49,9 +49,14 @@ class DokumentasiProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // DITAMBAH L2: hapus beberapa foto sekaligus
   void hapusBanyak(Set<String> ids) {
     _daftarFoto.removeWhere((foto) => ids.contains(foto.id));
+    notifyListeners();
+  }
+
+  // DITAMBAH L4: simpan foto dari pratinjau kamera
+  void tambahFoto(FotoDokumentasi foto) {
+    _daftarFoto.insert(0, foto);
     notifyListeners();
   }
 }

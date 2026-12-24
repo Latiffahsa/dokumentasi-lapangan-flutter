@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../models/foto_dokumentasi.dart';
 import '../providers/dokumentasi_provider.dart';
 import '../utils/izin_perangkat.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/foto_card.dart';
 import 'detail_foto_screen.dart';
+import 'kamera_preview_screen.dart'; // DITAMBAH L4
 
-// DITAMBAH L3: pilihan pengurutan
 enum Urutan { terbaru, terlama, az, za }
 
 class GaleriScreen extends StatefulWidget {
@@ -19,10 +20,9 @@ class GaleriScreen extends StatefulWidget {
 
 class _GaleriScreenState extends State<GaleriScreen> {
   final Set<String> _terpilih = {};
-  final TextEditingController _cari = TextEditingController(); // DITAMBAH L3
-  Urutan _urutan = Urutan.terbaru; // DITAMBAH L3
+  final TextEditingController _cari = TextEditingController();
+  Urutan _urutan = Urutan.terbaru;
 
-  // DITAMBAH L3
   @override
   void dispose() {
     _cari.dispose();
@@ -30,31 +30,32 @@ class _GaleriScreenState extends State<GaleriScreen> {
   }
 
   void _toggle(String id) => setState(() {
-        if (!_terpilih.remove(id)) _terpilih.add(id);
-      });
+    if (!_terpilih.remove(id)) _terpilih.add(id);
+  });
 
-  // DITAMBAH L3: filter dan urutkan salinan daftar
   List<FotoDokumentasi> _saring(List<FotoDokumentasi> asli) {
     final kata = _cari.text.toLowerCase();
-    final hasil =
-        asli.where((f) => f.judul.toLowerCase().contains(kata)).toList();
-    hasil.sort((a, b) => switch (_urutan) {
-          Urutan.terbaru => b.waktuAmbil.compareTo(a.waktuAmbil),
-          Urutan.terlama => a.waktuAmbil.compareTo(b.waktuAmbil),
-          Urutan.az => a.judul.toLowerCase().compareTo(b.judul.toLowerCase()),
-          Urutan.za => b.judul.toLowerCase().compareTo(a.judul.toLowerCase()),
-        });
+    final hasil = asli
+        .where((f) => f.judul.toLowerCase().contains(kata))
+        .toList();
+    hasil.sort(
+      (a, b) => switch (_urutan) {
+        Urutan.terbaru => b.waktuAmbil.compareTo(a.waktuAmbil),
+        Urutan.terlama => a.waktuAmbil.compareTo(b.waktuAmbil),
+        Urutan.az => a.judul.toLowerCase().compareTo(b.judul.toLowerCase()),
+        Urutan.za => b.judul.toLowerCase().compareTo(a.judul.toLowerCase()),
+      },
+    );
     return hasil;
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DokumentasiProvider>();
-    final daftar = _saring(provider.daftarFoto); // DITAMBAH L3
+    final daftar = _saring(provider.daftarFoto);
 
     return Scaffold(
       appBar: _terpilih.isEmpty ? _appBarBiasa() : _appBarSeleksi(provider),
-      // DIUBAH L3: kolom pencarian di atas grid
       body: provider.kosong
           ? const EmptyState()
           : Column(
@@ -78,11 +79,11 @@ class _GaleriScreenState extends State<GaleriScreen> {
                           padding: const EdgeInsets.all(16),
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                            childAspectRatio: 0.85,
-                          ),
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                                childAspectRatio: 0.85,
+                              ),
                           itemCount: daftar.length,
                           itemBuilder: (context, i) =>
                               _itemGaleri(provider, daftar[i]),
@@ -106,7 +107,6 @@ class _GaleriScreenState extends State<GaleriScreen> {
       backgroundColor: Colors.deepPurple,
       foregroundColor: Colors.white,
       actions: [
-        // DITAMBAH L3: menu pengurutan
         PopupMenuButton<Urutan>(
           icon: const Icon(Icons.sort),
           initialValue: _urutan,
@@ -136,7 +136,8 @@ class _GaleriScreenState extends State<GaleriScreen> {
           icon: const Icon(Icons.delete),
           onPressed: () async {
             final yakin = await _konfirmasiHapus(
-                'Hapus ${_terpilih.length} foto terpilih?');
+              'Hapus ${_terpilih.length} foto terpilih?',
+            );
             if (!yakin || !mounted) return;
             provider.hapusBanyak(_terpilih);
             setState(_terpilih.clear);
@@ -145,8 +146,9 @@ class _GaleriScreenState extends State<GaleriScreen> {
         if (_terpilih.length == 1)
           PopupMenuButton<String>(
             onSelected: (pilihan) {
-              final foto = provider.daftarFoto
-                  .firstWhere((f) => f.id == _terpilih.first);
+              final foto = provider.daftarFoto.firstWhere(
+                (f) => f.id == _terpilih.first,
+              );
               setState(_terpilih.clear);
               if (pilihan == 'ubah') {
                 _ubahJudul(foto);
@@ -179,15 +181,14 @@ class _GaleriScreenState extends State<GaleriScreen> {
           _konfirmasiHapus('Hapus foto "${foto.judul}" dari galeri?'),
       onDismissed: (_) {
         provider.hapusFoto(foto.id);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Foto "${foto.judul}" dihapus')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Foto "${foto.judul}" dihapus')));
       },
       child: FotoCard(
         foto: foto,
         terpilih: _terpilih.contains(foto.id),
-        onTap: () =>
-            _terpilih.isEmpty ? _bukaDetail(foto) : _toggle(foto.id),
+        onTap: () => _terpilih.isEmpty ? _bukaDetail(foto) : _toggle(foto.id),
         onLongPress: () => _toggle(foto.id),
       ),
     );
@@ -254,6 +255,19 @@ class _GaleriScreenState extends State<GaleriScreen> {
                 _tambahFoto(dariKamera: false);
               },
             ),
+            // DITAMBAH L4: menu pratinjau kamera langsung
+            ListTile(
+              leading: const Icon(Icons.videocam),
+              title: const Text('Pratinjau Kamera Langsung'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const KameraPreviewScreen(),
+                  ),
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -261,8 +275,7 @@ class _GaleriScreenState extends State<GaleriScreen> {
   }
 
   Future<void> _tambahFoto({required bool dariKamera}) async {
-    final status =
-        dariKamera ? await mintaIzinKamera() : StatusIzin.diizinkan;
+    final status = dariKamera ? await mintaIzinKamera() : StatusIzin.diizinkan;
     if (!mounted) return;
 
     if (status == StatusIzin.ditolak) {
